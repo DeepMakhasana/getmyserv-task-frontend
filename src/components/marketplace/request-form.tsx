@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryCombobox } from "./category-combobox";
@@ -9,7 +9,7 @@ import { CityCombobox } from "./city-combobox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Category, City, RequestItem } from "@/lib/api";
-import { Aside, Field } from "./shared";
+import { Field } from "./shared";
 import type { Mode } from "./types";
 
 type Props = {
@@ -129,10 +129,32 @@ export function RequestForm({
           )}
         </CardContent>
       </Card>
-      <Aside
-        title="A little detail goes a long way"
-        text="A clear title, useful description and realistic budget help providers send more relevant quotes."
-      />
+      <aside className="h-fit rounded-2xl border border-[#dcebdd] bg-[#eef7ef] p-4">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-white text-[#197b4b]">
+          <Sparkles className="size-5" />
+        </span>
+        <h2 className="mt-4 font-heading text-lg font-bold">A little detail goes a long way connection</h2>
+        <p className="mt-2 text-sm leading-6 text-[#657669]">
+          Help providers understand the job and send you a more useful quote.
+        </p>
+        <ul className="mt-5 space-y-4 border-t border-[#d6e9d8] pt-5">
+          {[
+            ["Be specific", "Use a clear title and describe what needs to be done."],
+            ["Share the details", "Mention the scope, timing, and any materials involved."],
+            ["Set a realistic budget", "Give providers an idea of what you expect to spend."],
+          ].map(([title, text]) => (
+            <li key={title} className="flex gap-3">
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#d9efdf] text-[#197b4b]">
+                <Check className="size-3" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold">{title}</h3>
+                <p className="mt-1 text-sm leading-5 text-[#657669]">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </aside>
     </div>
   );
 }

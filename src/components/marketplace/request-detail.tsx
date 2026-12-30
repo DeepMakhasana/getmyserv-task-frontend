@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowLeft, MapPin, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, MapPin, MessageSquare, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Quote, RequestItem } from "@/lib/api";
-import { Aside, Empty } from "./shared";
+import { Empty } from "./shared";
 import { RequirementSkeleton } from "./requirement-skeleton";
 import { date, money } from "./utils";
 import type { Deletion } from "./types";
@@ -140,10 +140,32 @@ export function RequestDetail({
             />
           )}
         </div>
-        <Aside
-          title="Keep the conversation going"
-          text="Review the requirement and compare quotes to find the right fit for the job."
-        />
+        <aside className="h-fit rounded-2xl border border-[#dcebdd] bg-[#eef7ef] p-4">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-white text-[#197b4b]">
+            <Sparkles className="size-5" />
+          </span>
+          <h2 className="mt-4 font-heading text-lg font-bold">Keep the conversation going</h2>
+          <p className="mt-2 text-sm leading-6 text-[#657669]">
+            Use the requirement and quotes to understand what each provider can offer.
+          </p>
+          <ul className="mt-5 space-y-4 border-t border-[#d6e9d8] pt-5">
+            {[
+              ["Review the details", "Check the job description, location, and estimated budget."],
+              ["Compare quotes", "Look at each provider’s price and message to see what they offer."],
+              ["Keep information current", "Update the requirement or your quote if the details change."],
+            ].map(([title, text]) => (
+              <li key={title} className="flex gap-3">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#d9efdf] text-[#197b4b]">
+                  <Check className="size-3" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-5 text-[#657669]">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
     )
   );

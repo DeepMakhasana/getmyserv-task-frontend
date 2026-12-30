@@ -10,7 +10,7 @@ export function RoleSelection({
   onChoose: (mode: Mode) => void;
 }) {
   return (
-    <section className="mx-auto max-w-4xl pt-16 sm:pt-24">
+    <section className="mx-auto max-w-4xl pt-16 sm:pt-24 md:flex md:min-h-svh md:flex-col md:justify-center md:py-8">
       <div className="text-center">
         <span className="eyebrow">A SIMPLER WAY TO GET THINGS DONE</span>
         <h1 className="mt-5 font-heading text-4xl font-bold leading-tight tracking-tight sm:text-6xl">

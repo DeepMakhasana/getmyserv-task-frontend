@@ -7,8 +7,14 @@ import type { Mode } from "@/components/marketplace/types";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string; notice?: string; revision?: string }>;
+  searchParams: Promise<{ mode?: string; notice?: string; revision?: string; page?: string; category?: string }>;
 };
+
+function positiveInteger(value: string | undefined): number | undefined {
+  if (!value || !/^[1-9]\d*$/.test(value)) return undefined;
+  const number = Number(value);
+  return Number.isSafeInteger(number) ? number : undefined;
+}
 
 async function Requirement({ params, searchParams }: Props) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
@@ -34,7 +40,7 @@ async function Requirement({ params, searchParams }: Props) {
     quoteUpdated: "Quote updated.",
     quoteDeleted: "Quote deleted.",
   };
-  return <Marketplace key={`${id}-${query.revision ?? ""}-${mode}`} initialDetail={{ request, quotes, mode, notice: notices[query.notice ?? ""] ?? "" }} />;
+  return <Marketplace key={`${id}-${query.revision ?? ""}-${mode}`} initialDetail={{ request, quotes, mode, notice: notices[query.notice ?? ""] ?? "", page: positiveInteger(query.page), category: positiveInteger(query.category) }} />;
 }
 
 export default function RequirementPage(props: Props) {

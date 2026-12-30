@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ClipboardList, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,21 +42,29 @@ function required(form: FormData, name: string, label: string) {
 }
 
 type MarketplaceProps = {
-  initialDetail?: { request: RequestItem; quotes: Quote[]; mode: Mode; notice: string };
+  initialDetail?: { request: RequestItem; quotes: Quote[]; mode: Mode; notice: string; page?: number; category?: number };
   initialBrowse?: Mode;
+  initialForm?: boolean;
   initialNotice?: string;
+  urlBrowse?: boolean;
+  initialPage?: number;
+  initialCategory?: number;
 };
 
-export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }: MarketplaceProps) {
+export function Marketplace({ initialDetail, initialBrowse, initialForm = false, initialNotice = "", urlBrowse = false, initialPage = 1, initialCategory }: MarketplaceProps) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(initialDetail?.mode ?? initialBrowse ?? "post");
-  const [view, setView] = useState<View>(initialDetail ? "detail" : initialBrowse ? "list" : "home");
+  const [view, setView] = useState<View>(initialDetail ? "detail" : initialBrowse ? "list" : initialForm ? "request-form" : "home");
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryError, setCategoryError] = useState("");
   const [cities, setCities] = useState<City[]>([]);
   const [cityError, setCityError] = useState("");
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [filter, setFilter] = useState("");
+  const [appliedCategory, setAppliedCategory] = useState<number | undefined>(initialCategory);
+  const [page, setPage] = useState(initialPage);
+  const [totalPages, setTotalPages] = useState(0);
+  const listRequest = useRef(0);
   const [current] = useState<RequestItem | null>(initialDetail?.request ?? null);
   const [quotes] = useState<Quote[]>(initialDetail?.quotes ?? []);
   const [editingRequest, setEditingRequest] = useState<RequestItem | null>(
@@ -90,7 +98,10 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
     api
       .categories()
       .then((items) => {
-        if (active) setCategories(items);
+        if (active) {
+          setCategories(items);
+          if (initialCategory) setFilter(items.find((item) => item.id === initialCategory)?.name ?? "");
+        }
       })
       .catch((e: unknown) => {
         if (active) setCategoryError(message(e));
@@ -103,48 +114,66 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialCategory]);
 
   useEffect(() => {
     if (!initialBrowse) return;
     let active = true;
-    api.requests().then((items) => { if (active) setRequests(items); }).catch((e: unknown) => { if (active) setError(message(e)); }).finally(() => { if (active) setLoading(false); });
+    const requestId = ++listRequest.current;
+    api.requests(initialCategory, initialPage).then((result) => { if (active && requestId === listRequest.current) { setRequests(result.items); setPage(result.page); setTotalPages(result.totalPages); setError(""); } }).catch((e: unknown) => { if (active && requestId === listRequest.current) setError(message(e)); }).finally(() => { if (active && requestId === listRequest.current) setLoading(false); });
     return () => { active = false; };
-  }, [initialBrowse]);
+  }, [initialBrowse, initialCategory, initialPage]);
 
-  async function showList(nextMode = mode, category = filter) {
-    if (initialDetail) {
-      router.push(`/?mode=${nextMode}`);
+  async function showList(nextMode = mode, category = filter, nextPage = 1, categoryId?: number) {
+    if (initialDetail || initialForm) {
+      const query = new URLSearchParams();
+      if (nextMode === "post") query.set("mode", "post");
+      if (initialDetail?.page) query.set("page", String(initialDetail.page));
+      if (initialDetail?.category) query.set("category", String(initialDetail.category));
+      router.push(`/find-work${query.size ? `?${query}` : ""}`);
+      return;
+    }
+    const selectedId = categoryId ?? categories.find((item) => item.name === category)?.id;
+    if (urlBrowse && (nextPage !== initialPage || selectedId !== initialCategory)) {
+      const query = new URLSearchParams(window.location.search);
+      query.set("page", String(nextPage));
+      if (selectedId) query.set("category", String(selectedId));
+      else query.delete("category");
+      query.delete("notice");
+      setLoading(true);
+      router.push(`/find-work?${query}`, { scroll: false });
       return;
     }
     setMode(nextMode);
     setView("list");
+    const requestId = ++listRequest.current;
     setLoading(true);
     setError("");
     try {
-      const selected = categories.find((item) => item.name === category);
-      setRequests(await api.requests(selected?.id));
+      const result = await api.requests(selectedId, nextPage);
+      if (requestId !== listRequest.current) return;
+      setAppliedCategory(selectedId);
+      setRequests(result.items);
+      setPage(result.page);
+      setTotalPages(result.totalPages);
     } catch (e) {
-      setError(message(e));
+      if (requestId === listRequest.current) setError(message(e));
     } finally {
-      setLoading(false);
+      if (requestId === listRequest.current) setLoading(false);
     }
   }
   async function showDetail(id: number, success = "") {
     const query = new URLSearchParams({ mode });
+    const browsePage = initialDetail?.page ?? (urlBrowse ? page : undefined);
+    const browseCategory = initialDetail?.category ?? (urlBrowse ? appliedCategory : undefined);
+    if (browsePage) query.set("page", String(browsePage));
+    if (browseCategory) query.set("category", String(browseCategory));
     if (success) query.set("notice", success);
     query.set("revision", String(Date.now()));
     router.push(`/requirements/${id}?${query}`);
   }
   function choose(nextMode: Mode) {
-    setMode(nextMode);
-    setError("");
-    setNotice("");
-    setFilter("");
-    if (nextMode === "post") {
-      setEditingRequest(null);
-      setView("request-form");
-    } else void showList(nextMode, "");
+    router.push(nextMode === "post" ? "/post-requirement" : "/find-work");
   }
   async function submitRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -226,7 +255,10 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
         await api.deleteRequest(deletion.id);
         setDeletion(null);
         if (initialDetail) {
-          router.push(`/?mode=${mode}&notice=deleted`);
+          const query = new URLSearchParams({ mode, notice: "deleted" });
+          if (initialDetail.page) query.set("page", String(initialDetail.page));
+          if (initialDetail.category) query.set("category", String(initialDetail.category));
+          router.push(`/find-work?${query}`);
           return;
         }
         setNotice("Requirement deleted.");
@@ -246,7 +278,7 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
 
   return (
     <div className="min-h-screen bg-[#f8faf7] text-[#172b20]">
-      <main className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
+      <main className={`mx-auto max-w-6xl px-5 pb-20 sm:px-8 ${view === "home" ? "md:pb-0" : ""}`}>
         {view === "home" ? (
           <RoleSelection onChoose={choose} />
         ) : (
@@ -255,13 +287,7 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
               variant="ghost"
               className="mb-6 -ml-2"
               onClick={() => {
-                if (initialDetail) {
-                  router.push("/");
-                  return;
-                }
-                setView("home");
-                setError("");
-                setNotice("");
+                router.push("/");
               }}
             >
               <ArrowLeft /> Switch role
@@ -301,10 +327,7 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
                 {mode === "post" && view !== "request-form" && (
                   <Button
                     onClick={() => {
-                      setEditingRequest(null);
-                      setError("");
-                      setNotice("");
-                      setView("request-form");
+                      router.push("/post-requirement");
                     }}
                   >
                     <Plus /> Post requirement
@@ -372,6 +395,9 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
                 }}
                 loading={loading}
                 requests={requests}
+                page={page}
+                totalPages={totalPages}
+                onPageChange={(nextPage) => void showList(mode, "", nextPage, appliedCategory)}
                 onOpen={(id) => void showDetail(id)}
               />
             )}

@@ -1,6 +1,7 @@
 export type Category = { id: number; name: string };
 export type City = { id: number; name: string };
 export type RequestItem = { id: number; title: string; summary: string; city: string; cityId: number; budget: string; categoryId: number; category: Category; quoteCount: number; createdAt: string; updatedAt: string };
+export type RequestPage = { items: RequestItem[]; page: number; pageSize: number; total: number; totalPages: number };
 export type Quote = { id: number; providerName: string; message: string; amount: string; requestId: number; createdAt: string; updatedAt: string };
 export type RequestInput = { title: string; summary: string; cityId: number; budget: number; categoryId: number };
 export type QuoteInput = { providerName: string; message: string; amount: number; requestId: number };
@@ -23,7 +24,11 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 export const api = {
   categories: () => call<Category[]>("/categories"),
   cities: () => call<City[]>("/cities"),
-  requests: (categoryId?: number) => call<RequestItem[]>(`/requests${categoryId ? `?categoryId=${categoryId}` : ""}`),
+  requests: (categoryId?: number, page = 1) => {
+    const params = new URLSearchParams({ page: String(page) });
+    if (categoryId) params.set("categoryId", String(categoryId));
+    return call<RequestPage>(`/requests?${params}`);
+  },
   request: (id: number) => call<RequestItem>(`/requests/${id}`),
   createRequest: (data: RequestInput) => call<RequestItem>("/requests", "POST", data),
   updateRequest: (id: number, data: RequestInput) => call<RequestItem>(`/requests/${id}`, "PATCH", data),
