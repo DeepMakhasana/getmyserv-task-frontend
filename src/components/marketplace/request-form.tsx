@@ -5,15 +5,18 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CategoryCombobox } from "./category-combobox";
+import { CityCombobox } from "./city-combobox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Category, RequestItem } from "@/lib/api";
+import type { Category, City, RequestItem } from "@/lib/api";
 import { Aside, Field } from "./shared";
 import type { Mode } from "./types";
 
 type Props = {
   categories: Category[];
   categoryError: string;
+  cities: City[];
+  cityError: string;
   editingRequest: RequestItem | null;
   saving: boolean;
   submitRequest: (event: FormEvent<HTMLFormElement>) => Promise<void>;
@@ -23,6 +26,8 @@ type Props = {
 export function RequestForm({
   categories,
   categoryError,
+  cities,
+  cityError,
   editingRequest,
   saving,
   submitRequest,
@@ -69,13 +74,7 @@ export function RequestForm({
             </Field>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="City" id="city">
-                <Input
-                  id="city"
-                  name="city"
-                  defaultValue={editingRequest?.city}
-                  placeholder="e.g. Dubai"
-                  required
-                />
+                <CityCombobox cities={cities} defaultValue={editingRequest?.city} />
               </Field>
               <Field label="Estimated budget (AED)" id="budget">
                 <Input
@@ -95,7 +94,7 @@ export function RequestForm({
               <Button
                 type="submit"
                 size="lg"
-                disabled={saving || !!categoryError || !categories.length}
+                disabled={saving || !!categoryError || !categories.length || !!cityError || !cities.length}
               >
                 {saving
                   ? "Saving..."
@@ -121,6 +120,11 @@ export function RequestForm({
           {!categories.length && !categoryError && (
             <p className="mt-4 text-sm text-muted-foreground">
               No categories are available yet.
+            </p>
+          )}
+          {!cities.length && !cityError && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              No cities are available yet.
             </p>
           )}
         </CardContent>

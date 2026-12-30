@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { api, type Category, type Quote, type RequestItem } from "@/lib/api";
+import { api, type Category, type City, type Quote, type RequestItem } from "@/lib/api";
 import { RoleSelection } from "./marketplace/role-selection";
 import { RequestList } from "./marketplace/request-list";
 import { RequestForm } from "./marketplace/request-form";
@@ -53,6 +53,8 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
   const [view, setView] = useState<View>(initialDetail ? "detail" : initialBrowse ? "list" : "home");
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryError, setCategoryError] = useState("");
+  const [cities, setCities] = useState<City[]>([]);
+  const [cityError, setCityError] = useState("");
   const [requests, setRequests] = useState<RequestItem[]>([]);
   const [filter, setFilter] = useState("");
   const [current] = useState<RequestItem | null>(initialDetail?.request ?? null);
@@ -75,6 +77,14 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
       setCategoryError(message(e));
     }
   }
+  async function loadCities() {
+    try {
+      setCities(await api.cities());
+      setCityError("");
+    } catch (e) {
+      setCityError(message(e));
+    }
+  }
   useEffect(() => {
     let active = true;
     api
@@ -85,6 +95,11 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
       .catch((e: unknown) => {
         if (active) setCategoryError(message(e));
       });
+    api.cities().then((items) => {
+      if (active) setCities(items);
+    }).catch((e: unknown) => {
+      if (active) setCityError(message(e));
+    });
     return () => {
       active = false;
     };
@@ -141,10 +156,13 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
         (item) => item.name.toLowerCase() === categoryName.toLowerCase(),
       );
       if (!category) throw new Error("Choose a category from the list.");
+      const cityName = required(form, "city", "City");
+      const city = cities.find((item) => item.name === cityName);
+      if (!city) throw new Error("Choose a city from the list.");
       const data = {
         title: required(form, "title", "Title"),
         summary: required(form, "summary", "Description"),
-        city: required(form, "city", "City"),
+        cityId: city.id,
         budget: amount(form.get("budget")),
         categoryId: category.id,
       };
@@ -326,6 +344,14 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
                 </Button>
               </div>
             )}
+            {view === "request-form" && cityError && (
+              <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                Cities could not be loaded. {cityError}
+                <Button variant="outline" size="sm" onClick={() => void loadCities()}>
+                  Try again
+                </Button>
+              </div>
+            )}
             {view === "list" && (
               <RequestList
                 mode={mode}
@@ -353,6 +379,8 @@ export function Marketplace({ initialDetail, initialBrowse, initialNotice = "" }
               <RequestForm
                 categories={categories}
                 categoryError={categoryError}
+                cities={cities}
+                cityError={cityError}
                 editingRequest={editingRequest}
                 saving={saving}
                 submitRequest={submitRequest}

@@ -1,7 +1,8 @@
 export type Category = { id: number; name: string };
-export type RequestItem = { id: number; title: string; summary: string; city: string; budget: string; categoryId: number; category: Category; quoteCount: number; createdAt: string; updatedAt: string };
+export type City = { id: number; name: string };
+export type RequestItem = { id: number; title: string; summary: string; city: string; cityId: number; budget: string; categoryId: number; category: Category; quoteCount: number; createdAt: string; updatedAt: string };
 export type Quote = { id: number; providerName: string; message: string; amount: string; requestId: number; createdAt: string; updatedAt: string };
-export type RequestInput = { title: string; summary: string; city: string; budget: number; categoryId: number };
+export type RequestInput = { title: string; summary: string; cityId: number; budget: number; categoryId: number };
 export type QuoteInput = { providerName: string; message: string; amount: number; requestId: number };
 
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
@@ -21,6 +22,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 
 export const api = {
   categories: () => call<Category[]>("/categories"),
+  cities: () => call<City[]>("/cities"),
   requests: (categoryId?: number) => call<RequestItem[]>(`/requests${categoryId ? `?categoryId=${categoryId}` : ""}`),
   request: (id: number) => call<RequestItem>(`/requests/${id}`),
   createRequest: (data: RequestInput) => call<RequestItem>("/requests", "POST", data),
