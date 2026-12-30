@@ -1,36 +1,13 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GetMyServ demo
 
-## Getting Started
+The frontend lets customers post requirements and service providers browse and submit quotes. This is a shared demo: there are no accounts or ownership checks, and anyone can edit or delete any requirement or quote. Deleting a requirement also deletes its quotes. Amounts are displayed in AED; the API stores the numeric amount only.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Configure PostgreSQL and `DATABASE_URL` in `backend/.env`. From `backend`, install dependencies with `pnpm install`, apply migrations with `pnpm exec prisma migrate deploy --config prisma7.config.ts`, and seed categories with `pnpm exec prisma db seed --config prisma7.config.ts`.
+2. Start the backend on its default port 3000: run `pnpm run start:dev` from `backend`.
+3. From `frontend`, run `pnpm install` and `pnpm dev`, then open http://localhost:3001.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The frontend proxies `/api/backend/*` to `http://localhost:3000` by default. Set `BACKEND_URL` in `frontend/.env.local` to use a different backend origin, and restart the frontend after changing it. The backend API documentation is available at `/api` on the backend origin.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run `pnpm lint` and `pnpm build` in `frontend` to check the frontend, and `pnpm test` in `backend` for backend unit tests.
